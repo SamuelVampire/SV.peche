@@ -444,7 +444,18 @@ render=function(){document.body.classList.toggle('c-studying',tab==='c-study'||t
 start=function(kind){C_open(kind==='number'?'numbers':'verbs')};
 startInspire=function(scope){C_open(scope==='pc'?'past':scope==='adj'||scope.startsWith('adj:')?'adjectives':'verbs')};
 document.addEventListener('click',e=>{let b=e.target.closest('[data-c-deck],[data-c-mode],[data-c-action],[data-c-pick]');if(!b)return;if(b.hasAttribute('data-c-deck'))return C_open(b.dataset.cDeck);if(b.hasAttribute('data-c-mode'))return C_start(b.dataset.cMode);if(b.hasAttribute('data-c-pick'))return C_pick(+b.dataset.cPick);if(b.dataset.cAction.startsWith('group:')){C_group=+b.dataset.cAction.split(':')[1];go('c-group');return}switch(b.dataset.cAction){case'groups':go('c-groups');break;case'group-learn':C_start('learn',C_group);break;case'group-spelling':C_start('spelling',C_group);break;case'continue-group':C_start(C_mode);break;case'play':C_play();break;case'next':C_next();break;case'back':C_back();break;case'undo':C_undo();break;case'check':C_check();break;case'know':C_recall(true);break;case'forget':C_recall(false);break;case'close':C_close();break}});
-document.addEventListener('keydown',e=>{if(C_modal){if(e.key==='Enter'||e.key==='Escape'){e.preventDefault();C_close()}return}if(tab==='c-complete'&&[' ','Enter'].includes(e.key)){e.preventDefault();C_back();return}if(tab!=='c-study'||!C_s)return;let k=e.key.toLowerCase(),x=C_current();if(!x)return;if(e.key==='Tab'){e.preventDefault();C_play();return}if(C_s.rev){if(e.key===' '||e.key==='Enter'){e.preventDefault();C_next()}else if(k==='e'&&C_mode==='learn'){e.preventDefault();C_undo()}return}if(C_mode==='spelling'){if(e.key==='Enter'&&!e.isComposing){e.preventDefault();C_check()}return}if(x.p==='m'&&/^[1-4]$/.test(k)){e.preventDefault();C_pick(+k-1)}else if(x.p==='q'&&['q','e'].includes(k)){e.preventDefault();C_recall(k==='q')}});
+document.addEventListener('keydown',e=>{
+ if(!['c-study','c-complete'].includes(tab)||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=String(e.key||'').toLowerCase(),code=e.code||'',enter=k==='enter'||code==='NumpadEnter',space=k===' '||k==='spacebar'||code==='Space',q=k==='q'||code==='KeyQ',ee=k==='e'||code==='KeyE',digit=/^[1-4]$/.test(k)?+k:/^(Digit|Numpad)[1-4]$/.test(code)?+code.slice(-1):0;
+ const run=fn=>{e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fn()};
+ if(C_modal){if(enter||k==='escape'||space)run(C_close);return}
+ if(tab==='c-complete'){if(space||enter)run(C_back);return}
+ if(!C_s)return;const x=C_current();if(!x)return;
+ if(k==='tab'||code==='Tab'){run(C_play);return}
+ if(C_s.rev){if(space||enter)run(()=>C_next());else if(ee&&C_mode==='learn'&&C_s.undo)run(C_undo);return}
+ if(C_mode==='spelling'){if(enter)run(C_check);return}
+ if(x.p==='m'&&digit)run(()=>C_pick(digit-1));else if(x.p==='q'&&(q||ee))run(()=>C_recall(q));
+},true);
 
 
 function C_adjustActionViewport(){const v=window.visualViewport;if(!v)return;const offset=Math.max(0,window.innerHeight-v.height-v.offsetTop);document.documentElement.style.setProperty('--c-keyboard-offset',offset+'px');document.documentElement.style.setProperty('--c-action-bottom',(offset>80?12:window.innerHeight*.24)+'px')}
