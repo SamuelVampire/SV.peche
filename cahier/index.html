@@ -391,14 +391,20 @@ function C_groupProgress(items,m){return items.filter(x=>C_record(C_deck,m)[x.id
 function C_deckHTML(){let d=C_decks[C_deck];return '<section class="c-library"><h2>'+esc(d.title)+'</h2><p class="mut">'+esc(d.sub)+' · '+d.items.length+' 条</p><div class="c-modes c-three">'+['learn','spelling','group'].map(m=>'<button '+(m==='group'?'data-c-action="groups"':'data-c-mode="'+m+'"')+'><strong>'+({learn:'Learn',spelling:'Spell',group:'Group'}[m])+'</strong><small>'+esc(m==='group'?C_groups(d).length+' 组':C_progress(C_deck,m))+'</small></button>').join('')+'</div></section>'}
 function C_groupsHTML(){let d=C_decks[C_deck];return '<section class="c-library"><h2>Group</h2><p class="mut">'+esc(d.title)+'</p>'+C_groups(d).map((items,i)=>'<button class="c-deck" data-c-action="group:'+i+'"><span><strong>Group '+(i+1)+'</strong><small>Learn '+C_groupProgress(items,'learn')+'/'+items.length+' · Spell '+C_groupProgress(items,'spelling')+'/'+items.length+'</small></span><span class="c-count">'+items.length+' 词 ›</span></button>').join('')+'</section>'}
 function C_groupHTML(){let d=C_decks[C_deck],items=C_groups(d)[C_group]||[];return '<section class="c-library"><h2>Group '+(C_group+1)+'</h2><p class="mut">'+items.length+' 条</p><div class="c-modes"><button data-c-action="group-learn"><strong>Learn</strong></button><button data-c-action="group-spelling"><strong>Spell</strong></button></div><div class="c-listhead"><h3>全部词汇</h3><input id="c-search" type="search" placeholder="搜索法语或中文" aria-label="搜索词汇"></div><div id="c-list">'+items.map(x=>'<div class="c-wordrow" data-c-search="'+esc(C_norm(x.f+' '+x.z+' '+(x.tag||'')))+'"><span><b>'+esc(x.f)+'</b><small>'+esc(x.tag||'')+'</small></span><span class="c-meaning">'+esc(x.z)+'</span><button class="c-audio" data-say="'+esc(x.audio||x.f)+'" aria-label="播放 '+esc(x.f)+'">▶</button></div>').join('')+'</div></section>'}
-function C_start(m,group=null){C_mode=m;let d=C_decks[C_deck],key=C_key(),groups=C_groups(d);C_s=C_db.sessions[key]||null;
- if(C_s&&(!Array.isArray(C_s.a)||!Array.isArray(C_s.pending)||!C_s.a.length))C_s=null;
- if(C_s&&C_s.total>C_BATCH){let rec=C_db.done[key]||(C_db.done[key]={});for(let x of C_s.a)if(x.d)rec[x.id]=true;let active=C_s.a.filter(x=>!x.d||x.id===C_s.cur),done=C_s.a.filter(x=>x.d&&x.id!==C_s.cur);let kept=active.slice(0,C_BATCH);C_s.a=kept;C_s.pending=C_s.pending.slice(0,Math.max(0,C_BATCH-kept.length));C_s.total=kept.length+C_s.pending.length;C_s.rot=0;C_s.group=null;C_store()}
- if(C_s){if(group!==null&&C_s.group!==group){alert('请先完成当前未结束的小组，学习进度已保留。');return}go('c-study');C_play();return}
- let rec=C_record(C_deck,m),g=group===null?groups.findIndex(xs=>xs.some(x=>!rec[x.id])):group;
- if(g<0){if(!confirm('这个词库已完成。重新开始本模式？'))return;C_db.done[key]={};rec=C_record(C_deck,m);g=0}
- let p=groups[g].filter(x=>!rec[x.id]);if(!p.length){if(!confirm('本组已完成，重新学习本组？'))return;for(let x of groups[g])delete rec[x.id];p=groups[g]}
- let all=C_shuffle(p).map(x=>({...x,m:0,q:0,e:0,p:'m',d:false,streak:0}));C_s={a:all.slice(0,C_WINDOW),pending:all.slice(C_WINDOW),total:all.length,group:g,rot:0,cur:null,rev:false,bad:false,options:null,wrong:[],undo:null};C_next(false)
+function C_start(m,group=null){
+ C_mode=m;let d=C_decks[C_deck],key=C_key(),groups=C_groups(d),rec=C_db.done[key]||(C_db.done[key]={});
+ C_s=C_db.sessions[key]||null;
+ let saved=new Map();
+ if(C_s&&Array.isArray(C_s.a)&&Array.isArray(C_s.pending)){for(const x of [...C_s.a,...C_s.pending]){saved.set(x.id,x);if(x.d)rec[x.id]=true}}
+ let g=group===null?groups.findIndex(xs=>xs.some(x=>!rec[x.id])):group;
+ if(g<0){if(!confirm('这个词库已完成。重新开始本模式？'))return;C_db.done[key]=rec={};saved.clear();g=0}
+ if(!groups[g])return;
+ let ids=new Set(groups[g].map(x=>x.id));
+ if(C_s&&C_s.group===g&&Array.isArray(C_s.a)&&Array.isArray(C_s.pending)&&C_s.a.length&&[...C_s.a,...C_s.pending].every(x=>ids.has(x.id))&&C_s.total===C_s.a.length+C_s.pending.length&&groups[g].every(x=>rec[x.id]||saved.has(x.id))&&C_current()){go('c-study');C_play();return}
+ let p=groups[g].filter(x=>!rec[x.id]);
+ if(!p.length){if(!confirm('本组已完成，重新学习本组？'))return;for(let x of groups[g]){delete rec[x.id];saved.delete(x.id)}p=groups[g]}
+ let all=C_shuffle(p).map(x=>({...x,m:0,q:0,e:0,p:'m',d:false,streak:0,...(saved.get(x.id)||{}),d:false}));
+ C_s={a:all.slice(0,C_WINDOW),pending:all.slice(C_WINDOW),total:all.length,group:g,rot:0,cur:null,rev:false,bad:false,options:null,wrong:[],undo:null};C_next(false)
 }
 function C_active(){return C_s.a.filter(x=>!x.d)}
 function C_current(){return C_s?.a.find(x=>x.id===C_s.cur)}
