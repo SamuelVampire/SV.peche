@@ -412,7 +412,7 @@ function C_current(){return C_s?.a.find(x=>x.id===C_s.cur)}
 function C_refill(){while(C_active().length<(C_mode==='spelling'?C_SPELL_WINDOW:C_WINDOW)&&C_s.pending.length)C_s.a.push(C_s.pending.shift())}
 function C_choices(x){let seen=new Set([x.z]),opts=[{id:x.id,f:x.f,z:x.z,audio:x.audio,ok:true}];for(const y of C_shuffle(C_decks[C_deck].items)){if(y.id===x.id||y.f===x.f||seen.has(y.z))continue;seen.add(y.z);opts.push({id:y.id,f:y.f,z:y.z,audio:y.audio,ok:false});if(opts.length===4)break}return C_shuffle(opts)}
 function C_next(play=true){if(!C_s)return;const previous=C_s.a.findIndex(x=>x.id===C_s.cur);C_refill();let a=C_active();if(!a.length){C_finish();return}let i=(C_s.rot||0)%a.length,x=C_s.a.slice(previous+1).find(x=>!x.d)||a[0];if(a.length>1&&x.id===C_s.cur)x=a[(i+1)%a.length];C_s.rot=(a.indexOf(x)+1)%Math.max(1,a.length);C_s.cur=x.id;C_s.rev=false;C_s.bad=false;C_s.undo=null;C_s.wrong=[];C_s.options=C_mode==='learn'&&x.p==='m'?C_choices(x):null;C_store();go('c-study');C_play()}
-function C_play(){let x=C_current();if(x)speak(x.audio||x.f)}
+function C_play(){let x=C_current();if(!x)return;const input=C_mode==='spelling'&&!C_s.rev?el('c-spell'):null;if(input&&document.activeElement!==input)input.focus({preventScroll:true});speak(x.audio||x.f)}
 function C_finish(){let key=C_key(),rec=C_db.done[key]||(C_db.done[key]={});for(const x of C_s.a)if(x.d)rec[x.id]=true;let n=C_s.total;delete C_db.sessions[key];C_s=null;C_save();C_scope=String(n);go('c-complete')}
 function C_dots(x){let seq=C_mode==='learn'?[x.m>=1,x.m>=2,'gap',x.q>=1,x.q>=2,x.q>=3]:[x.streak>=1,x.streak>=2];return '<div class="c-dots">'+seq.map((on,i)=>on==='gap'?'<i class="c-gap"></i>':'<i class="'+(on?'on ':'')+(C_mode==='learn'&&i<2?'mc':'rec')+'"></i>').join('')+'</div>'}
 
@@ -487,14 +487,15 @@ render=function(){document.body.classList.toggle('c-studying',tab==='c-study'||t
 start=function(kind){C_open(kind==='number'?'numbers':'verbs')};
 startInspire=function(scope){C_open(scope==='pc'?'past':scope==='adj'||scope.startsWith('adj:')?'adjectives':'verbs')};
 document.addEventListener('click',e=>{let b=e.target.closest('[data-c-deck],[data-c-mode],[data-c-action],[data-c-pick]');if(!b)return;if(b.hasAttribute('data-c-deck'))return C_open(b.dataset.cDeck);if(b.hasAttribute('data-c-mode'))return C_start(b.dataset.cMode);if(b.hasAttribute('data-c-pick'))return C_pick(+b.dataset.cPick);if(b.dataset.cAction.startsWith('group:')){C_group=+b.dataset.cAction.split(':')[1];go('c-group');return}switch(b.dataset.cAction){case'groups':go('c-groups');break;case'group-learn':C_start('learn',C_group);break;case'group-spelling':C_start('spelling',C_group);break;case'continue-group':C_start(C_mode);break;case'play':C_play();break;case'next':C_next();break;case'back':C_back();break;case'undo':C_undo();break;case'check':C_check();break;case'know':C_recall(true);break;case'forget':C_recall(false);break;case'close':C_close();break}});
-document.addEventListener('keydown',e=>{
+document.addEventListener('pointerdown',e=>{if(tab==='c-study'&&C_mode==='spelling'&&!C_s?.rev&&e.target.closest('[data-c-action="play"]'))e.preventDefault()},true);
+window.addEventListener('keydown',e=>{
  if(!['c-study','c-complete'].includes(tab)||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
  const k=String(e.key||'').toLowerCase(),code=e.code||'',enter=k==='enter'||code==='NumpadEnter',space=k===' '||k==='spacebar'||code==='Space',q=k==='q'||code==='KeyQ',ee=k==='e'||code==='KeyE',digit=/^[1-4]$/.test(k)?+k:/^(Digit|Numpad)[1-4]$/.test(code)?+code.slice(-1):0;
  const run=fn=>{e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)fn()};
  if(C_modal){if(enter||k==='escape'||space)run(C_close);return}
  if(tab==='c-complete'){if(space||enter)run(C_back);return}
  if(!C_s)return;const x=C_current();if(!x)return;
- if(k==='tab'||code==='Tab'){run(C_play);return}
+ if(k==='tab'||code==='Tab'||e.keyCode===9){run(C_play);return}
  if(C_s.rev){if(space||enter)run(()=>C_next());else if(ee&&C_mode==='learn'&&C_s.undo)run(C_undo);return}
  if(C_mode==='spelling'){if(enter)run(C_check);return}
  if(x.p==='m'&&digit)run(()=>C_pick(digit-1));else if(x.p==='q'&&(q||ee))run(()=>C_recall(q));
