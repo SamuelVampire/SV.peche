@@ -147,9 +147,41 @@ Cahier 的拼写同样使用 **5 词活动窗口**，不同于 Pêche 本体 Spe
 - 第一次拼对后进入答案页，继续轮转；第二次连续拼对才过关，并从活动窗口退出。
 - 检查保留法语重音符号的区别，允许大小写、常见撇号形式及多余空格的规范化。
 
+### ⚠️ 重要工程经验：iPad 外接键盘 Tab 重播与输入焦点冲突（已获用户真机验证）
+
+> [!IMPORTANT]
+> 任何 AI / 开发者在实现「听写时按 Tab 重播，同时继续输入」之前，必须先阅读本节。不要直接把 Cahier 的 `contenteditable` 改回原生 `input`，也不要用 F2 等功能键替代 Tab。
+
+**复现环境与症状：** iPad + 外接键盘。原生 `<input>` 未聚焦时，Tab 可以播放当前单词并让输入框获得焦点；输入框已有光标时，Tab 却不能重播，甚至退出输入焦点，进入类似暂停的状态。点击播放按钮也曾导致无法继续输入。用户要求全键盘连续听写，无需鼠标或触屏重新聚焦。
+
+**已尝试但未解决的方案：**
+
+- 在 document / window 切换或叠加 keydown 监听，使用捕获阶段、preventDefault、stopPropagation、keyCode 兼容及输入框自身监听；单靠这些不能解决原生输入框中的问题，部分版本还导致 Enter / Space / Tab 全部失效。
+- 播放时重新 focus、阻止播放按钮 pointerdown 抢焦点；仍不能解决已聚焦输入框内的 Tab。
+- 隐藏的可聚焦按钮作为 Tab 焦点中转；未解决，已移除。
+- Esc / F2 作为替代重播键；不符合用户要求。Esc 用于返回小组，F2 会触发设备亮度等系统功能，已取消。
+
+**最终有效方案（用户已在 iPad 上确认成功）：** [修复提交 3d992a4](https://github.com/SamuelVampire/SV.peche/commit/3d992a4fd515f7eed99ce69861166d98861dcd8a)。实现位于 [cahier/index.html](cahier/index.html)。原生输入控件与 iPad 焦点导航的冲突是根据复现现象推断的机制，并非已通过浏览器内部事件追踪证实的根因。
+
+1. 将两处原生 `input#c-spell` 改为 `div#c-spell`，使用 `contenteditable="plaintext-only"`、`role="textbox"`、`aria-multiline="false"`、`tabindex="0"` 和 `inputmode="text"`，保留原样式与法语输入属性。
+2. 每次渲染后，为编辑组件建立与原输入框兼容的 value 属性，避免改写拼写判分及 Backspace 逻辑：
+
+   ```js
+   Object.defineProperty(field, 'value', {
+     get() { return this.textContent || ''; },
+     set(v) { this.textContent = v; }
+   });
+   ```
+
+3. 保留 `C_keyboard` 在编辑组件自身、document 捕获阶段及 window 备用阶段的监听；Tab 分支识别 key / code / keyCode，阻止默认行为及传播，直接调用 `C_play()`。
+4. `C_play()` 只播放当前词，并在必要时恢复编辑组件焦点；不要重渲染题目、清空文字或重置学习计数。
+5. 使用 beforeinput 阻止 insertParagraph / insertLineBreak，Enter 继续用于检查；保留 input 事件清除错误提示的行为。CSS 保持单行输入式外观、光标及无额外焦点边框。
+
+**后续修改的回归验收标准：** 在 iPad 外接键盘上，分别测试未聚焦、已聚焦且为空、已输入部分法语文字三种状态下按 Tab；每次均应重播当前词并能直接继续输入，保留文字及光标位置。再检查点击播放、连续重播、法语重音及空格输入、Enter 检查、答案页 Space / Enter、Esc 返回小组、Backspace 删除与回退，以及五词轮转。当前用户已确认核心 Tab 问题解决，其余设备和完整回归矩阵尚未逐项验证。其他项目若有同类需求，应优先参考此实现并在目标设备验证，而非假设所有浏览器都存在相同问题。
+
 ### 键盘与进度
 
-数字键 1–4 选择答案，Q / E 判断认识与否，Tab 重播，Enter 检查拼写，答案页 Space / Enter 继续。拼写输入中的空格正常保留。
+数字键 1–4 选择答案，Q / E 判断认识与否，Tab 重播，Enter 检查拼写，答案页 Space / Enter 继续。拼写输入中的空格正常保留。Esc 返回当前 Group（弹窗打开时优先关闭弹窗）；Backspace 在输入有文字时正常删除字符，在空输入或答案页时回到上一词答案页，最多保留 10 步历史。
 
 各词库、各模式的未完成 session 独立保存在浏览器本地；退出后再次进入恢复原进度。完成当前组后停在完成页，可返回词库或主动继续下一组。旧版较大的活动窗口在恢复时迁移为 5 词窗口，保留已完成记录及可继承的词条计数。Cahier 不读取或覆盖 Pêche 的学习记录，也不改变 Pêche 的 Review 或待拼池机制。
 
