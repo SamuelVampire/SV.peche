@@ -139,7 +139,7 @@ Cahier 与 Pêche 本体独立运行。首页选择词库，进入后直接显�
 
 ### Spelling
 
-Cahier 的拼写同样使用 **5 词活动窗口**，不同于 Pêche 本体 Spelling 的最多 25 词待拼池批次。
+Cahier 与 Pêche 本体的 Spelling 均使用 **5 词活动窗口**；Pêche 仍保留每批最多 25 词的待拼池 session，Cahier 则按固定小组学习。
 
 - 可直接进入任意词库的 Spelling，无需先完成 Learn；两种模式的进度独立。
 - 自动发音；普通词汇采用听写，变位词条保留必要的人称或性数提示。
@@ -248,6 +248,10 @@ Pêche 使用轻量的间隔复习逻辑，而不是完整复刻 Anki、FSRS 或
 ---
 
 ## ✍️ Spelling 模式
+
+每批 session 内仅前 5 个未过关词参与轮转，其他词等待补入。拼错停留原题并清零连续正确次数；第一次拼对后轮转，连续两次拼对后退出窗口，后备词补入。后备词用尽后窗口缩小。旧 session 恢复时迁移为 5 词窗口，保留当前词、已完成记录及连续正确次数。Inspire 与 TCF 共用此逻辑。
+
+Pêche 的 Spelling 输入框也已迁移为 `contenteditable="plaintext-only"`，复用上文 Cahier 的 iPad Tab 重播修复方案（Pêche 版本尚待真机确认）。
 
 Spelling 使用独立的**待拼池**。单词完成 Learn 后会进入待拼池；每个词在 Spelling 中连续拼对两次后，才会从待拼池移除。
 
