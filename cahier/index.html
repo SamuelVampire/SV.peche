@@ -476,7 +476,7 @@ function C_spellView(x){
  const answer=C_s.rev, parts=C_spellPron[x.f]||C_spellPron[x.f.replace(/'/g,'’')]||[];
  const ph=parts.map(([g,p])=>p?'<span class="c-phonchunk">'+(answer?'<span class="c-letters">'+esc(g)+'</span>':'')+'<span>/'+esc(p)+'/</span></span>':'').join('');
  const audio='<button class="c-audio" data-c-action="play" aria-label="播放法语">'+C_soundIcon+'</button>';
- const context=x.kind==='form'?'<div class="c-formhint">'+esc(x.z)+' · '+esc(x.tag||'')+'</div>':'';
+ const context='<div class="c-formhint">'+esc(x.z)+(x.kind==='form'&&x.tag?' · '+esc(x.tag):'')+'</div>';
  let h='<section class="c-study c-peche-spell"><div class="c-spelltop">Spelling'+(answer?' ✓':'')+'</div>';
  if(answer){h+='<div class="c-big">'+esc(x.f)+' <small>'+esc(x.pos||'')+' '+esc(x.tag||'')+'</small></div><div class="c-phonics">'+ph+'</div><div class="c-playrow">'+audio+'<span class="mut">Tab 重播</span></div>'+C_dots(x)+'<div class="c-spellmeaning"><b>'+esc(x.z)+'</b>'+C_formHTML(x)+'</div><button class="c-next c-spellcontinue" data-c-action="next">继续　Space</button>'}
  else{h+='<div class="c-phonics c-phonprompt">'+ph+'</div>'+context+C_dots(x)+'<div class="c-playrow">'+audio+'<span class="mut">Tab 重播 · Enter 检查</span></div><div id="c-spell" class="c-spell'+(C_s.bad?' bad':'')+'" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" aria-label="输入听到的法语" contenteditable="plaintext-only" role="textbox" aria-multiline="false" tabindex="0" inputmode="text"></div>'+(C_s.bad?'<div id="c-correction" class="c-correction"><b>'+esc(x.f)+'</b> <span class="c-correction-zh">'+esc(x.z)+'</span><small>拼错了。看一眼正确拼写，然后在原题重新完整拼对。</small></div>':'')+'<button class="c-touchcheck" data-c-action="check" aria-label="检查拼写">检查</button>'}
