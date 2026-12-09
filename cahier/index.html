@@ -212,7 +212,7 @@ const ADJ_FORMS=['masculin singulier','féminin singulier','masculin pluriel','f
 const INSPIRE_DOSSIER={1:'Dossier 1 · 问候、拼读、法语世界',2:'Dossier 2 · 自我介绍与个人信息',3:'Dossier 3 · 家庭、外貌与喜好',4:'Dossier 4 · 地点、问路与出门',5:'Dossier 5 · 日常、采购与服装',6:'Dossier 6 · 做菜、餐厅与叙事',7:'Dossier 7 · 建议、项目与旅行',8:'Dossier 8 · 学业、工作与住房'};
 const INSPIRE_TYP={irreg:'不规则',er:'规则 -er','er-stem':'词干变化 -er',ir:'规则 -ir',re:'规则 -re',pron:'代词式'};
 let inspireQuery='',inspireFilter='all';
-function foldAns(x){return String(x??'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[’‘‛ʼʹ`´′＇]/g,"'").replace(/[…⋯]/g,'...').replace(/[.。]{2,}/g,'...').toLocaleLowerCase('fr').replace(/\s+/g,' ').replace(/\s*\.\.\.\s*/g,'...').replace(/\s*([?!:;»])/g,'$1').replace(/«\s*/g,'«').trim()}
+function foldAns(x){return String(x??'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[’‘‛ʼʹ`´′＇]/g,"'").replace(/[…⋯]/g,'...').replace(/[.。]{2,}/g,'...').toLocaleLowerCase('fr').replace(/\s+/g,' ').replace(/\s*\.\.\.\s*/g,'...').replace(/\s*([?!:;»])/g,'$1').replace(/«\s*/g,'«').trim().replace(/[\s.!?;:,。！？，；：]+$/,'')}
 function inspireAnswers(q){return [q.answer].concat(q.alts||[])}
 function jeCell(form){if(/^(me |m'|m’|te |t'|t’|se |s'|s’|nous |vous )/i.test(form))return 'je '+form;if(/^[aeiouyàâäéèêëîïôöùûüœh]/i.test(form))return "j’"+form;return 'je '+form}
 function inspireHay(item){return [item.w,item.zh,item.lemma,item.typ,item.pc,item.note,item.pcNote,(item.forms||[]).join(' ')].join(' ')}
@@ -375,7 +375,7 @@ const C_WINDOW=5,C_SPELL_WINDOW=5,C_KEY='cahier-vocab-v2';
 const C_PERSON=['我','你','他／她','我们','您／你们','他们／她们'];
 const C_GENDER=['阳性单数','阴性单数','阳性复数','阴性复数'];
 const C_shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const C_norm=s=>String(s??'').normalize('NFC').replace(/[’‘‛ʼʹ`´′＇]/g,"'").replace(/[…⋯]/g,'...').replace(/[.。]{2,}/g,'...').replace(/\s+/g,' ').replace(/\s*\.\.\.\s*/g,'...').replace(/\s*([?!:;»])/g,'$1').replace(/«\s*/g,'«').trim().toLocaleLowerCase('fr');
+const C_norm=s=>String(s??'').normalize('NFC').replace(/[’‘‛ʼʹ`´′＇]/g,"'").replace(/[…⋯]/g,'...').replace(/[.。]{2,}/g,'...').replace(/\s+/g,' ').replace(/\s*\.\.\.\s*/g,'...').replace(/\s*([?!:;»])/g,'$1').replace(/«\s*/g,'«').trim().replace(/[\s.!?;:,。！？，；：]+$/,'').toLocaleLowerCase('fr');
 function C_verbCards(vs){return vs.flatMap(v=>v.forms.map((f,i)=>({f,z:v.zh+' · '+C_PERSON[i],tag:v.w+' · '+PERSON[i],audio:i===0?jeCell(f):PERSON[i].split(' /')[0]+' '+f,kind:'form'})))}
 function C_adjCards(xs){return xs.flatMap(v=>v.forms.map((f,i)=>({f,z:v.zh+' · '+C_GENDER[i],tag:v.w+' · '+C_GENDER[i],kind:'form'})).concat(v.w==='beau'?[{f:'bel',z:'漂亮的 · 阳性单数，元音或哑音 h 前',tag:'beau · 特殊形式',kind:'form'}]:v.w==='nouveau'?[{f:'nouvel',z:'新的 · 阳性单数，元音或哑音 h 前',tag:'nouveau · 特殊形式',kind:'form'}]:v.w==='vieux'?[{f:'vieil',z:'年老的 · 阳性单数，元音或哑音 h 前',tag:'vieux · 特殊形式',kind:'form'}]:[]))}
 const C_decks={
